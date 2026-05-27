@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astro Avenger: Interstellar</title>
+    <meta name="description" content="Astro Avenger Interstellar — A premium HTML5 space shooter inspired by Astro Avenger 2">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- =========== MAIN MENU =========== -->
+        <div id="main-menu" class="overlay active">
+            <div class="main-menu-bg"></div>
+            <div class="glass-panel menu-panel">
+                <div class="menu-logo">
+                    <h1 class="glitch-text" data-text="ASTRO">ASTRO</h1>
+                    <h1 class="glitch-text subtitle" data-text="AVENGER">AVENGER</h1>
+                    <h2 class="theme-text">INTERSTELLAR EDITION</h2>
+                </div>
+                <div class="menu-buttons">
+                    <button id="start-btn" class="cyber-btn primary">▶ START MISSION</button>
+                    <button id="garage-open-btn" class="cyber-btn secondary">⚙ ENTER GARAGE</button>
+                    <button id="new-game-btn" class="cyber-btn danger" style="margin-top: 10px;">↺ NEW GAME</button>
+                </div>
+                <div class="controls-info">
+                    <div class="control-row"><span class="key">WASD / Arrows</span> Move</div>
+                    <div class="control-row"><span class="key">Space / LMB</span> Primary Fire</div>
+                    <div class="control-row"><span class="key">Shift / RMB</span> Missiles</div>
+                    <div class="control-row"><span class="key">Tab</span> Switch Weapon</div>
+                    <div class="control-row"><span class="key">Q</span> Switch Missile</div>
+                    <div class="control-row"><span class="key">E</span> Switch Secret Weapon</div>
+                    <div class="control-row"><span class="key">R</span> Use Secret Weapon</div>
+                    <div class="control-row"><span class="key">X</span> Final Secret (Hyper Beam)</div>
+                    <div class="control-row"><span class="key">Esc / P</span> Pause</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========== HUD =========== -->
+        <div id="hud" class="overlay">
+            <!-- Top bar -->
+            <div class="hud-top">
+                <div class="hud-top-left">
+                    <div class="hud-stat-box">
+                        <span class="hud-label">SCORE</span>
+                        <span id="score-display" class="hud-value">000000</span>
+                    </div>
+                    <div class="hud-stat-box">
+                        <span class="hud-label">LIVES</span>
+                        <span id="lives-display" class="hud-lives-icons">♥♥♥</span>
+                    </div>
+                </div>
+                <div class="hud-top-center">
+                    <div class="hud-level-badge">
+                        <span class="hud-label">SECTOR</span>
+                        <span id="level-display" class="hud-level-num">1-1</span>
+                    </div>
+                </div>
+                <div class="hud-top-right">
+                    <div class="hud-stat-box right-align">
+                        <span class="hud-label">PLASMA</span>
+                        <span id="plasma-display" class="hud-plasma">0</span>
+                    </div>
+                    <div id="hud-secret-parts" class="hud-secret-badge">SECRET: 0/4</div>
+                </div>
+            </div>
+
+            <!-- Left sidebar — weapon info -->
+            <div class="hud-sidebar hud-left">
+                <div class="hud-weapon-box">
+                    <div class="hud-weapon-icon" id="hud-weapon-icon-canvas-wrap">
+                        <canvas id="hudWeaponCanvas" width="56" height="36"></canvas>
+                    </div>
+                    <div class="hud-weapon-info">
+                        <span id="weapon-name" class="hud-weapon-name">DR-70</span>
+                        <span class="hud-weapon-lvl">LVL <span id="weapon-lvl">1</span></span>
+                    </div>
+                </div>
+                <div class="hud-weapon-box secret-box">
+                    <div class="hud-weapon-info">
+                        <span id="secret-name" class="hud-weapon-name" style="color: #00ffaa;">SECRET</span>
+                        <span class="hud-ammo">CD: <span id="secret-cd">READY</span></span>
+                    </div>
+                </div>
+                <div id="powerup-sidebar" class="powerup-sidebar"></div>
+            </div>
+
+            <!-- Right sidebar — missile info -->
+            <div class="hud-sidebar hud-right">
+                <div class="hud-weapon-box missile-box">
+                    <div class="hud-weapon-icon missile-icon">
+                        <canvas id="hudMissileCanvas" width="56" height="36"></canvas>
+                    </div>
+                    <div class="hud-weapon-info">
+                        <span id="missile-name" class="hud-weapon-name">STR-200</span>
+                        <span class="hud-ammo">×<span id="missile-count">10</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom bars -->
+            <div class="hud-bottom">
+                <div class="hud-bar-row">
+                    <div class="hud-bar-wrap">
+                        <div class="hud-bar-header">
+                            <span class="hud-label">ARMOR</span>
+                            <span id="armor-text" class="hud-bar-val">3000 / 3000</span>
+                        </div>
+                        <div class="hud-bar-bg"><div id="health-bar" class="hud-bar-fill health"></div></div>
+                    </div>
+                    <div class="hud-bar-wrap">
+                        <div class="hud-bar-header">
+                            <span class="hud-label">ENERGY</span>
+                            <span id="battery-text" class="hud-bar-val">10000 / 10000</span>
+                        </div>
+                        <div class="hud-bar-bg"><div id="battery-bar" class="hud-bar-fill battery"></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========== GARAGE / SHOP =========== -->
+        <div id="shop-screen" class="overlay">
+            <div class="garage-container">
+
+                <!-- ====== HEADER ====== -->
+                <div class="garage-header">
+                    <div class="garage-plasma-display">
+                        <span class="g-label">PLASMA</span>
+                        <div class="plasma-vortex"></div>
+                        <span id="shop-plasma-display" class="plasma-val">0</span>
+                    </div>
+                    <div class="garage-title-badge">HANGAR BAY</div>
+                </div>
+
+                <!-- ====== MAIN BODY ====== -->
+                <div class="garage-body">
+
+                    <!-- ===== LEFT PANEL ===== -->
+                    <div class="garage-left">
+
+                        <!-- Tabs -->
+                        <div class="garage-tabs">
+                            <button class="garage-tab active" data-tab="lasers">LASERS</button>
+                            <button class="garage-tab" data-tab="rockets">ROCKETS</button>
+                            <button class="garage-tab" data-tab="droids">DROIDS</button>
+                            <button class="garage-tab" data-tab="secrets">SECRET</button>
+                        </div>
+
+                        <!-- Scrollable weapon list area -->
+                        <div class="garage-list-area">
+                            <div class="garage-tab-content active" data-tab="lasers">
+                                <div id="laser-list" class="weapon-list"></div>
+                            </div>
+                            <div class="garage-tab-content" data-tab="rockets">
+                                <div id="rocket-list" class="weapon-list"></div>
+                            </div>
+                            <div class="garage-tab-content" data-tab="droids">
+                                <div id="droid-list" class="weapon-list"></div>
+                            </div>
+                            <div class="garage-tab-content" data-tab="secrets">
+                                <div id="secret-list" class="weapon-list"></div>
+                            </div>
+                        </div>
+
+                        <!-- Footer actions -->
+                        <div class="garage-footer">
+                            <button id="reset-btn" class="g-btn danger">RESET ALL</button>
+                            <button id="play-btn" class="g-btn primary">▶ PLAY</button>
+                        </div>
+
+                    </div>
+
+                    <!-- ===== RIGHT PANEL ===== -->
+                    <div class="garage-right">
+
+                        <!-- Ship Name Selector -->
+                        <div class="garage-ship-nav">
+                            <button id="ship-prev" class="ship-nav-btn">&#60;</button>
+                            <span id="garage-ship-name" class="garage-ship-title">DESTROYER V01</span>
+                            <button id="ship-next" class="ship-nav-btn">&#62;</button>
+                        </div>
+
+                        <!-- Ship 3D View -->
+                        <div class="garage-ship-view">
+                            <canvas id="garageShipCanvas" width="420" height="260"></canvas>
+                        </div>
+
+                        <!-- Ship Stats -->
+                        <div class="garage-ship-stats">
+                            <div class="g-armor-row">
+                                <span class="g-label">ARMOR</span>
+                                <span id="garage-armor" class="g-armor-val">3000 / 3000</span>
+                            </div>
+                            <div class="g-armor-bar-bg">
+                                <div id="garage-armor-bar" class="g-armor-bar-fill"></div>
+                            </div>
+                            <div class="g-ship-btns">
+                                <button id="repair-btn" class="g-btn">REPAIR (<span id="garage-repair-cost">0</span> ⬟)</button>
+                                <button id="upgrade-armor-btn" class="g-btn primary">UPGRADE</button>
+                            </div>
+                        </div>
+
+                        <!-- Secret Weapon Display -->
+                        <div class="garage-secret-section">
+                            <div class="g-secret-header">
+                                <span class="g-secret-label">SECRET WEAPON</span>
+                                <span id="final-parts-counter" class="g-secret-parts">0 / 5 PARTS</span>
+                            </div>
+                            <div class="g-secret-view">
+                                <canvas id="finalWeaponCanvas" width="420" height="130"></canvas>
+                                <div id="final-weapon-status" class="g-secret-lock">⚠ SYSTEM LOCKED: COLLECT PARTS</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========== PAUSE MENU =========== -->
+        <div id="pause-screen" class="overlay">
+            <div class="glass-panel pause-panel">
+                <h1 class="glitch-text" data-text="PAUSED">PAUSED</h1>
+                <div class="pause-buttons">
+                    <button id="resume-btn" class="cyber-btn primary">▶ RESUME MISSION</button>
+                    <button id="abort-btn" class="cyber-btn secondary">↩ RETURN TO GARAGE</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========== GAME OVER =========== -->
+        <div id="game-over-screen" class="overlay">
+            <div class="glass-panel">
+                <h1 class="glitch-text" data-text="MISSION FAILED">MISSION FAILED</h1>
+                <p class="gameover-sub">Ship Destroyed — All Lives Lost</p>
+                <div class="final-score-block">
+                    <span class="g-label">FINAL SCORE</span>
+                    <span id="final-score" class="final-score-val">0</span>
+                </div>
+                <div class="gameover-btns">
+                    <button id="restart-btn" class="cyber-btn primary">RETRY</button>
+                    <button id="menu-btn" class="cyber-btn secondary">MENU</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========== VICTORY / GAME WON =========== -->
+        <div id="victory-screen" class="overlay">
+            <div class="glass-panel" style="max-width: 500px;">
+                <h1 class="glitch-text" data-text="VICTORY" style="color: #00ff88; text-shadow: 0 0 20px rgba(0, 255, 136, 0.6);">VICTORY</h1>
+                <p class="victory-sub" style="color: #00ffaa; font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; margin-bottom: 20px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px;">Galaxy Saved — Astro Avenger Supreme</p>
+                <div class="final-score-block">
+                    <span class="g-label">FINAL SCORE</span>
+                    <span id="victory-final-score" class="final-score-val" style="color: #ffff00; text-shadow: 0 0 20px rgba(255, 215, 0, 0.6);">0</span>
+                </div>
+                <div class="victory-msg" style="color: #aabbdd; font-family: 'Rajdhani', sans-serif; font-size: 1rem; margin: 20px 0; line-height: 1.4; text-align: center;">
+                    You have successfully completed all sectors (1-1 to 5-10) and destroyed the supreme boss! The galaxy is finally safe from the alien invaders.
+                </div>
+                <div class="gameover-btns">
+                    <button id="victory-menu-btn" class="cyber-btn primary" style="border-color: #00ffaa; color: #00ffaa;">RETURN TO MENU</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+</body>
+</html>
