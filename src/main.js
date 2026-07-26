@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
             game.world = 1;
             game.level = 1;
             game.score = 0;
-            game.plasma = 0; // Starting plasma is 0 for production!
+            game.plasma = 500000; // 500,000 Plasma granted for testing
             
             const p = game.player;
             p.lives = 3;
@@ -560,29 +560,15 @@ function startGarageShipAnimation() {
     if (!shipCanvas) return;
     const sctx = shipCanvas.getContext('2d');
 
-    function syncCanvasSize() {
-        const rect = shipCanvas.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-            shipCanvas.width = rect.width;
-            shipCanvas.height = rect.height;
-        }
-    }
-    syncCanvasSize();
-    window.addEventListener('resize', syncCanvasSize);
+    // Use stable resolution buffer to prevent canvas-erase layout loops
+    shipCanvas.width = 420;
+    shipCanvas.height = 260;
 
     function drawGarageShip() {
         garageAnimFrame = requestAnimationFrame(drawGarageShip);
-        // Allow drawing in SHOP state OR when game is not yet started (state = 'MENU')
-        if (game.state !== 'SHOP' && game.state !== 'MENU') return;
+        if (!game || (game.state !== 'SHOP' && game.state !== 'MENU')) return;
 
         try {
-            // Keep canvas synced to container size
-            const rect = shipCanvas.getBoundingClientRect();
-            if (shipCanvas.width !== rect.width && rect.width > 0) {
-                shipCanvas.width = rect.width;
-                shipCanvas.height = rect.height;
-            }
-
             // Smoothly interpolate rotation toward target
             currentGarageRotationX += (targetGarageRotationX - currentGarageRotationX) * 0.05;
             currentGarageRotationY += (targetGarageRotationY - currentGarageRotationY) * 0.05;
@@ -597,8 +583,9 @@ function startGarageShipAnimation() {
             const cx = shipCanvas.width / 2;
             const cy = shipCanvas.height / 2;
             const player = game.player;
-            const pal = player.tierPalette;
-            const shipIdx = player.shipIndex;
+            if (!player) return;
+            const pal = player.tierPalette || player.tierColors[0];
+            const shipIdx = Math.min(Math.max(player.shipIndex || 0, 0), player.ships.length - 1);
 
             // Determine what to draw based on active tab button
             const activeTabBtn = document.querySelector('.garage-tabs .garage-tab.active');
@@ -610,24 +597,24 @@ function startGarageShipAnimation() {
             // Hangar grid floor
             sctx.save();
             sctx.scale(1, 0.35);
-            sctx.globalAlpha = 0.12;
-            sctx.strokeStyle = pal.accent;
+            sctx.globalAlpha = 0.15;
+            sctx.strokeStyle = pal.accent || '#00aaff';
             sctx.lineWidth = 1;
-            const gridSize = 40;
-            for (let g = -220; g <= 220; g += gridSize) {
-                sctx.beginPath(); sctx.moveTo(-220, g); sctx.lineTo(220, g); sctx.stroke();
-                sctx.beginPath(); sctx.moveTo(g, -220); sctx.lineTo(g, 220); sctx.stroke();
+            const gridSize = 35;
+            for (let g = -210; g <= 210; g += gridSize) {
+                sctx.beginPath(); sctx.moveTo(-210, g); sctx.lineTo(210, g); sctx.stroke();
+                sctx.beginPath(); sctx.moveTo(g, -210); sctx.lineTo(g, 210); sctx.stroke();
             }
             sctx.restore();
 
             // Platform glow beneath ship
-            const glowY = 80;
-            const grad = sctx.createRadialGradient(0, glowY, 0, 0, glowY, 100);
-            grad.addColorStop(0, pal.accent + '30');
+            const glowY = 70;
+            const grad = sctx.createRadialGradient(0, glowY, 0, 0, glowY, 110);
+            grad.addColorStop(0, (pal.accent || '#00aaff') + '35');
             grad.addColorStop(1, 'transparent');
             sctx.fillStyle = grad;
             sctx.beginPath();
-            sctx.ellipse(0, glowY, 100, 20, 0, 0, Math.PI * 2);
+            sctx.ellipse(0, glowY, 110, 22, 0, 0, Math.PI * 2);
             sctx.fill();
 
             const totalAngle = garageShipAngle + currentGarageRotationX;
@@ -635,21 +622,19 @@ function startGarageShipAnimation() {
             const rotY = Math.sin(totalAngle);
             const tiltY = Math.sin(currentGarageRotationY);
 
-            const layers = isDroidTab ? 14 : 32;
-            const hoverY = Math.sin(game.bgTime * 1.3) * 10 - 20;
-
-            // Scale up with scale factor based on canvas size
-            const scaleFactor = Math.min(shipCanvas.width, shipCanvas.height) / 420;
+            const layers = isDroidTab ? 16 : 30;
+            const hoverY = Math.sin((game.bgTime || Date.now() / 1000) * 1.5) * 8 - 15;
+            const scaleFactor = 1.0;
 
             for (let i = 0; i < layers; i++) {
                 sctx.save();
                 const isTop = (i === layers - 1);
                 const depth = (i - layers / 2);
-                sctx.translate(rotY * depth * 3, hoverY - i * 1.5 + tiltY * depth * 8);
-                sctx.scale(rotX * scaleFactor, (0.55 + Math.abs(rotY) * 0.45) * scaleFactor);
-                sctx.rotate(tiltY * 0.25);
+                sctx.translate(rotY * depth * 2.5, hoverY - i * 1.6 + tiltY * depth * 6);
+                sctx.scale(rotX * scaleFactor, (0.6 + Math.abs(rotY) * 0.4) * scaleFactor);
+                sctx.rotate(tiltY * 0.2);
 
-                const shadeAmt = 0.45 + (i / layers) * 0.55;
+                const shadeAmt = 0.4 + (i / layers) * 0.6;
 
                 if (isDroidTab) {
                     drawDroidLayer(sctx, i, layers, isTop, shadeAmt, pal);
@@ -662,14 +647,14 @@ function startGarageShipAnimation() {
 
             // Engine exhaust glow at bottom
             if (!isDroidTab) {
-                const engineAlpha = 0.4 + Math.sin(game.bgTime * 8) * 0.2;
-                const engineGrad = sctx.createRadialGradient(0, hoverY + 60 * scaleFactor, 0, 0, hoverY + 60 * scaleFactor, 30 * scaleFactor);
-                engineGrad.addColorStop(0, `${pal.engine}aa`);
+                const engineAlpha = 0.5 + Math.sin((game.bgTime || 0) * 8) * 0.25;
+                const engineGrad = sctx.createRadialGradient(0, hoverY + 55, 0, 0, hoverY + 55, 35);
+                engineGrad.addColorStop(0, `${pal.engine || '#ff0055'}bb`);
                 engineGrad.addColorStop(1, 'transparent');
                 sctx.globalAlpha = engineAlpha;
                 sctx.fillStyle = engineGrad;
                 sctx.beginPath();
-                sctx.ellipse(0, hoverY + 60 * scaleFactor, 20 * scaleFactor, 12 * scaleFactor, 0, 0, Math.PI * 2);
+                sctx.ellipse(0, hoverY + 55, 25, 14, 0, 0, Math.PI * 2);
                 sctx.fill();
                 sctx.globalAlpha = 1;
             }
@@ -685,111 +670,169 @@ function startGarageShipAnimation() {
 }
 
 function drawShipLayer(ctx, i, layers, isTop, shadeAmt, pal, shipIdx, player) {
-    const r = parseInt(pal.hull.slice(1, 3), 16) * shadeAmt;
-    const g = parseInt(pal.hull.slice(3, 5), 16) * shadeAmt;
-    const b = parseInt(pal.hull.slice(5, 7), 16) * shadeAmt;
+    pal = pal || { hull: '#1a2a44', accent: '#00aaff', engine: '#ff0055', cockpit: '#00ccff' };
+    const hullHex = pal.hull || '#1a2a44';
+    const r = Math.floor(parseInt(hullHex.slice(1, 3), 16) * shadeAmt);
+    const g = Math.floor(parseInt(hullHex.slice(3, 5), 16) * shadeAmt);
+    const b = Math.floor(parseInt(hullHex.slice(5, 7), 16) * shadeAmt);
+
+    const lighten = (hex, f) => {
+        let hr = parseInt(hex.slice(1,3),16), hg = parseInt(hex.slice(3,5),16), hb = parseInt(hex.slice(5,7),16);
+        return `rgb(${Math.min(255,Math.floor(hr*f))},${Math.min(255,Math.floor(hg*f))},${Math.min(255,Math.floor(hb*f))})`;
+    };
 
     if (isTop) {
-        ctx.fillStyle = player._lighten(pal.hull, 1.3);
-        ctx.strokeStyle = pal.accent;
-        ctx.lineWidth = 2;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = pal.accent;
+        ctx.fillStyle = lighten(hullHex, 1.4);
+        ctx.strokeStyle = pal.accent || '#00aaff';
+        ctx.lineWidth = 1.8;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = pal.accent || '#00aaff';
     } else {
-        ctx.fillStyle = `rgb(${Math.floor(r)},${Math.floor(g)},${Math.floor(b)})`;
-        ctx.strokeStyle = `rgba(0,0,0,0.15)`;
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.strokeStyle = `rgba(0,0,0,0.2)`;
         ctx.lineWidth = 0.5;
         ctx.shadowBlur = 0;
     }
 
-    // Ship size scales with tier
-    const w = 85 + shipIdx * 15;
-    const h = 100 + shipIdx * 12;
+    const w = 80 + shipIdx * 16;
+    const h = 95 + shipIdx * 14;
+    const tRatio = i / layers;
 
     ctx.beginPath();
 
-    // Tier 0-1: Sleek fighter
-    // Tier 2-3: Medium cruiser
-    // Tier 4: Heavy destroyer
-
-    if (shipIdx <= 1) {
-        // Fighter shape
-        if (i >= 4 && i < layers) {
-            ctx.moveTo(0, -h * 0.5);
-            ctx.lineTo(w * 0.1, -h * 0.3); ctx.lineTo(w * 0.5, -h * 0.05);
-            ctx.lineTo(w * 0.6, h * 0.15); ctx.lineTo(w * 0.35, h * 0.1);
-            ctx.lineTo(w * 0.28, h * 0.42); ctx.lineTo(w * 0.08, h * 0.38);
-            ctx.lineTo(0, h * 0.5);
-            ctx.lineTo(-w * 0.08, h * 0.38); ctx.lineTo(-w * 0.28, h * 0.42);
-            ctx.lineTo(-w * 0.35, h * 0.1); ctx.lineTo(-w * 0.6, h * 0.15);
-            ctx.lineTo(-w * 0.5, -h * 0.05); ctx.lineTo(-w * 0.1, -h * 0.3);
-        }
-        // Wing details
-        if (i < 8) {
-            ctx.moveTo(w * 0.3, h * 0.1); ctx.lineTo(w * 0.7, h * 0.25); ctx.lineTo(w * 0.5, h * 0.3); ctx.lineTo(w * 0.25, h * 0.18);
-            ctx.moveTo(-w * 0.3, h * 0.1); ctx.lineTo(-w * 0.7, h * 0.25); ctx.lineTo(-w * 0.5, h * 0.3); ctx.lineTo(-w * 0.25, h * 0.18);
-        }
-    } else if (shipIdx <= 3) {
-        // Cruiser shape — wider body
-        if (i >= 4 && i < layers) {
-            ctx.moveTo(0, -h * 0.45);
-            ctx.lineTo(w * 0.15, -h * 0.3); ctx.lineTo(w * 0.55, -h * 0.08);
-            ctx.lineTo(w * 0.7, h * 0.1); ctx.lineTo(w * 0.5, h * 0.08);
-            ctx.lineTo(w * 0.4, h * 0.4); ctx.lineTo(w * 0.12, h * 0.35);
-            ctx.lineTo(0, h * 0.52);
-            ctx.lineTo(-w * 0.12, h * 0.35); ctx.lineTo(-w * 0.4, h * 0.4);
-            ctx.lineTo(-w * 0.5, h * 0.08); ctx.lineTo(-w * 0.7, h * 0.1);
-            ctx.lineTo(-w * 0.55, -h * 0.08); ctx.lineTo(-w * 0.15, -h * 0.3);
-        }
-        if (i < 8) {
-            ctx.moveTo(w * 0.4, h * 0.05); ctx.lineTo(w * 0.8, h * 0.15); ctx.lineTo(w * 0.65, h * 0.28); ctx.lineTo(w * 0.38, h * 0.16);
-            ctx.moveTo(-w * 0.4, h * 0.05); ctx.lineTo(-w * 0.8, h * 0.15); ctx.lineTo(-w * 0.65, h * 0.28); ctx.lineTo(-w * 0.38, h * 0.16);
-        }
+    if (shipIdx === 0) {
+        // DESTROYER V01: Sleek Tactical Interceptor (dual winglets, swept nose)
+        ctx.moveTo(0, -h * 0.5);
+        ctx.lineTo(w * 0.12, -h * 0.32);
+        ctx.lineTo(w * 0.45, -h * 0.05);
+        ctx.lineTo(w * 0.62, h * 0.18);
+        ctx.lineTo(w * 0.38, h * 0.12);
+        ctx.lineTo(w * 0.28, h * 0.42);
+        ctx.lineTo(w * 0.1, h * 0.38);
+        ctx.lineTo(0, h * 0.48);
+        ctx.lineTo(-w * 0.1, h * 0.38);
+        ctx.lineTo(-w * 0.28, h * 0.42);
+        ctx.lineTo(-w * 0.38, h * 0.12);
+        ctx.lineTo(-w * 0.62, h * 0.18);
+        ctx.lineTo(-w * 0.45, -h * 0.05);
+        ctx.lineTo(-w * 0.12, -h * 0.32);
+    } else if (shipIdx === 1) {
+        // DESTROYER V02: Heavy Assault Cruiser (winged forward cannons, armor plating)
+        ctx.moveTo(0, -h * 0.52);
+        ctx.lineTo(w * 0.15, -h * 0.35);
+        ctx.lineTo(w * 0.22, -h * 0.42); // Cannon tip
+        ctx.lineTo(w * 0.25, -h * 0.2);
+        ctx.lineTo(w * 0.58, -h * 0.08);
+        ctx.lineTo(w * 0.72, h * 0.15);
+        ctx.lineTo(w * 0.45, h * 0.12);
+        ctx.lineTo(w * 0.32, h * 0.44);
+        ctx.lineTo(w * 0.12, h * 0.4);
+        ctx.lineTo(0, h * 0.5);
+        ctx.lineTo(-w * 0.12, h * 0.4);
+        ctx.lineTo(-w * 0.32, h * 0.44);
+        ctx.lineTo(-w * 0.45, h * 0.12);
+        ctx.lineTo(-w * 0.72, h * 0.15);
+        ctx.lineTo(-w * 0.58, -h * 0.08);
+        ctx.lineTo(-w * 0.25, -h * 0.2);
+        ctx.lineTo(-w * 0.22, -h * 0.42);
+        ctx.lineTo(-w * 0.15, -h * 0.35);
+    } else if (shipIdx === 2) {
+        // DESTROYER V03: Stealth Phantom Destroyer (diamond wings, forward ram)
+        ctx.moveTo(0, -h * 0.55);
+        ctx.lineTo(w * 0.18, -h * 0.3);
+        ctx.lineTo(w * 0.65, -h * 0.12);
+        ctx.lineTo(w * 0.8, h * 0.1);
+        ctx.lineTo(w * 0.52, h * 0.08);
+        ctx.lineTo(w * 0.35, h * 0.42);
+        ctx.lineTo(w * 0.15, h * 0.38);
+        ctx.lineTo(0, h * 0.52);
+        ctx.lineTo(-w * 0.15, h * 0.38);
+        ctx.lineTo(-w * 0.35, h * 0.42);
+        ctx.lineTo(-w * 0.52, h * 0.08);
+        ctx.lineTo(-w * 0.8, h * 0.1);
+        ctx.lineTo(-w * 0.65, -h * 0.12);
+        ctx.lineTo(-w * 0.18, -h * 0.3);
+    } else if (shipIdx === 3) {
+        // DESTROYER V04: Heavy Battlecruiser (quad engine pods, broadside armor)
+        ctx.moveTo(0, -h * 0.54);
+        ctx.lineTo(w * 0.2, -h * 0.38);
+        ctx.lineTo(w * 0.55, -h * 0.18);
+        ctx.lineTo(w * 0.78, h * 0.05);
+        ctx.lineTo(w * 0.85, h * 0.18);
+        ctx.lineTo(w * 0.55, h * 0.15);
+        ctx.lineTo(w * 0.42, h * 0.45);
+        ctx.lineTo(w * 0.18, h * 0.42);
+        ctx.lineTo(0, h * 0.54);
+        ctx.lineTo(-w * 0.18, h * 0.42);
+        ctx.lineTo(-w * 0.42, h * 0.45);
+        ctx.lineTo(-w * 0.55, h * 0.15);
+        ctx.lineTo(-w * 0.85, h * 0.18);
+        ctx.lineTo(-w * 0.78, h * 0.05);
+        ctx.lineTo(-w * 0.55, -h * 0.18);
+        ctx.lineTo(-w * 0.2, -h * 0.38);
     } else {
-        // Heavy destroyer — blocky, huge
-        if (i >= 4 && i < layers) {
-            ctx.moveTo(0, -h * 0.52);
-            ctx.lineTo(w * 0.18, -h * 0.4); ctx.lineTo(w * 0.55, -h * 0.15);
-            ctx.lineTo(w * 0.75, h * 0.08); ctx.lineTo(w * 0.6, h * 0.05);
-            ctx.lineTo(w * 0.5, h * 0.38); ctx.lineTo(w * 0.15, h * 0.38);
-            ctx.lineTo(0, h * 0.55);
-            ctx.lineTo(-w * 0.15, h * 0.38); ctx.lineTo(-w * 0.5, h * 0.38);
-            ctx.lineTo(-w * 0.6, h * 0.05); ctx.lineTo(-w * 0.75, h * 0.08);
-            ctx.lineTo(-w * 0.55, -h * 0.15); ctx.lineTo(-w * 0.18, -h * 0.4);
-        }
-        if (i < 10) {
-            ctx.moveTo(w * 0.45, 0); ctx.lineTo(w * 0.9, h * 0.12); ctx.lineTo(w * 0.7, h * 0.3); ctx.lineTo(w * 0.42, h * 0.14);
-            ctx.moveTo(-w * 0.45, 0); ctx.lineTo(-w * 0.9, h * 0.12); ctx.lineTo(-w * 0.7, h * 0.3); ctx.lineTo(-w * 0.42, h * 0.14);
-        }
-    }
-
-    // Dome/cockpit for top layers
-    if (i >= layers - 6) {
-        ctx.ellipse(0, -h * 0.12, w * 0.18, h * 0.22, 0, 0, Math.PI * 2);
+        // DESTROYER V05: Supreme Dreadnought (massive multi-blade wings, core reactor)
+        ctx.moveTo(0, -h * 0.58);
+        ctx.lineTo(w * 0.22, -h * 0.42);
+        ctx.lineTo(w * 0.35, -h * 0.48); // Front spike
+        ctx.lineTo(w * 0.4, -h * 0.22);
+        ctx.lineTo(w * 0.75, -h * 0.1);
+        ctx.lineTo(w * 0.9, h * 0.12);
+        ctx.lineTo(w * 0.65, h * 0.18);
+        ctx.lineTo(w * 0.5, h * 0.48);
+        ctx.lineTo(w * 0.22, h * 0.44);
+        ctx.lineTo(0, h * 0.56);
+        ctx.lineTo(-w * 0.22, h * 0.44);
+        ctx.lineTo(-w * 0.5, h * 0.48);
+        ctx.lineTo(-w * 0.65, h * 0.18);
+        ctx.lineTo(-w * 0.9, h * 0.12);
+        ctx.lineTo(-w * 0.75, -h * 0.1);
+        ctx.lineTo(-w * 0.4, -h * 0.22);
+        ctx.lineTo(-w * 0.35, -h * 0.48);
+        ctx.lineTo(-w * 0.22, -h * 0.42);
     }
 
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Cockpit on very top layer
+    // Upper structural details (draw on top 40% of layers)
+    if (tRatio > 0.6) {
+        ctx.fillStyle = isTop ? (pal.cockpit || '#00ccff') : lighten(hullHex, 1.2);
+        ctx.beginPath();
+        ctx.ellipse(0, -h * 0.1, w * 0.14, h * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Cockpit Canopy & Glowing Accents on top layer
     if (isTop) {
         ctx.shadowBlur = 0;
-        ctx.fillStyle = pal.cockpit;
-        ctx.shadowBlur = 20;
-        ctx.shadowColor = pal.cockpit;
+        ctx.fillStyle = pal.cockpit || '#00ccff';
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = pal.cockpit || '#00ccff';
         ctx.beginPath();
-        ctx.ellipse(0, -h * 0.14, w * 0.12, h * 0.17, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, -h * 0.12, w * 0.1, h * 0.15, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
-        // Engine glow dots
-        ctx.fillStyle = pal.engine;
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = pal.engine;
-        [-w * 0.22, 0, w * 0.22].forEach(ex => {
+        // Metallic Center Ridge
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -h * 0.45);
+        ctx.lineTo(0, h * 0.35);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Engine glow ports
+        ctx.fillStyle = pal.engine || '#ff0055';
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = pal.engine || '#ff0055';
+        const engineOffsets = shipIdx >= 3 ? [-w * 0.3, -w * 0.12, w * 0.12, w * 0.3] : [-w * 0.2, 0, w * 0.2];
+        engineOffsets.forEach(ex => {
             ctx.beginPath();
-            ctx.arc(ex, h * 0.4, 5, 0, Math.PI * 2);
+            ctx.arc(ex, h * 0.38, 4, 0, Math.PI * 2);
             ctx.fill();
         });
         ctx.shadowBlur = 0;

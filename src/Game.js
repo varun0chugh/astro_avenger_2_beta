@@ -23,7 +23,7 @@ export class Game {
         this.world = 1;
         this.level = 1;
         this.score = 0;
-        this.plasma = 0;
+        this.plasma = 500000; // 500,000 Plasma granted for testing
 
         // Auto-load saved game if available
         this.loadGame();
@@ -212,7 +212,7 @@ export class Game {
         this.world = 1;
         this.level = 1;
         this.score = 0;
-        this.plasma = 0;
+        this.plasma = 500000;
         this.player.lives = 3;
         // Reset weapons to base loadout
         this.player.weapons.forEach(w => { if (w.name !== 'DR-70') w.unlocked = false; w.lvl = 1; });
@@ -269,7 +269,8 @@ export class Game {
             if (data.world !== undefined) this.world = data.world;
             if (data.level !== undefined) this.level = data.level;
             if (data.score !== undefined) this.score = data.score;
-            if (data.plasma !== undefined) this.plasma = data.plasma;
+            if (data.plasma !== undefined) this.plasma = Math.max(data.plasma, 500000);
+            else this.plasma = 500000;
 
             const p = this.player;
             if (p) {

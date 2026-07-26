@@ -747,22 +747,59 @@ export class Player {
         ctx.strokeStyle = pal.accent;
         ctx.lineWidth = 2;
 
-        // Advanced Hull Shape (Aggressive curved and angled Astro Avenger style)
         ctx.beginPath();
-        ctx.moveTo(0, -h*0.5); // Nose
-        ctx.lineTo(w*0.1, -h*0.3); // Inner wing root
-        ctx.lineTo(w*0.4, -h*0.1); // Swept wing forward
-        ctx.lineTo(w*0.5, h*0.2); // Wingtip
-        ctx.lineTo(w*0.25, h*0.15); // Wing trailing edge
-        ctx.lineTo(w*0.2, h*0.4); // Engine pod outer
-        ctx.lineTo(w*0.1, h*0.35); // Engine exhaust inner
-        ctx.lineTo(0, h*0.45); // Tail
-        ctx.lineTo(-w*0.1, h*0.35);
-        ctx.lineTo(-w*0.2, h*0.4);
-        ctx.lineTo(-w*0.25, h*0.15);
-        ctx.lineTo(-w*0.5, h*0.2);
-        ctx.lineTo(-w*0.4, -h*0.1);
-        ctx.lineTo(-w*0.1, -h*0.3);
+        const shipIdx = Math.min(Math.max(this.shipIndex || 0, 0), 4);
+        if (shipIdx === 0) {
+            ctx.moveTo(0, -h * 0.5);
+            ctx.lineTo(w * 0.12, -h * 0.32); ctx.lineTo(w * 0.45, -h * 0.05);
+            ctx.lineTo(w * 0.62, h * 0.18);  ctx.lineTo(w * 0.38, h * 0.12);
+            ctx.lineTo(w * 0.28, h * 0.42);  ctx.lineTo(w * 0.1, h * 0.38);
+            ctx.lineTo(0, h * 0.48);
+            ctx.lineTo(-w * 0.1, h * 0.38);  ctx.lineTo(-w * 0.28, h * 0.42);
+            ctx.lineTo(-w * 0.38, h * 0.12); ctx.lineTo(-w * 0.62, h * 0.18);
+            ctx.lineTo(-w * 0.45, -h * 0.05);ctx.lineTo(-w * 0.12, -h * 0.32);
+        } else if (shipIdx === 1) {
+            ctx.moveTo(0, -h * 0.52);
+            ctx.lineTo(w * 0.15, -h * 0.35); ctx.lineTo(w * 0.22, -h * 0.42);
+            ctx.lineTo(w * 0.25, -h * 0.2);  ctx.lineTo(w * 0.58, -h * 0.08);
+            ctx.lineTo(w * 0.72, h * 0.15);  ctx.lineTo(w * 0.45, h * 0.12);
+            ctx.lineTo(w * 0.32, h * 0.44);  ctx.lineTo(w * 0.12, h * 0.4);
+            ctx.lineTo(0, h * 0.5);
+            ctx.lineTo(-w * 0.12, h * 0.4);  ctx.lineTo(-w * 0.32, h * 0.44);
+            ctx.lineTo(-w * 0.45, h * 0.12); ctx.lineTo(-w * 0.72, h * 0.15);
+            ctx.lineTo(-w * 0.58, -h * 0.08);ctx.lineTo(-w * 0.25, -h * 0.2);
+            ctx.lineTo(-w * 0.22, -h * 0.42);ctx.lineTo(-w * 0.15, -h * 0.35);
+        } else if (shipIdx === 2) {
+            ctx.moveTo(0, -h * 0.55);
+            ctx.lineTo(w * 0.18, -h * 0.3);  ctx.lineTo(w * 0.65, -h * 0.12);
+            ctx.lineTo(w * 0.8, h * 0.1);    ctx.lineTo(w * 0.52, h * 0.08);
+            ctx.lineTo(w * 0.35, h * 0.42);  ctx.lineTo(w * 0.15, h * 0.38);
+            ctx.lineTo(0, h * 0.52);
+            ctx.lineTo(-w * 0.15, h * 0.38); ctx.lineTo(-w * 0.35, h * 0.42);
+            ctx.lineTo(-w * 0.52, h * 0.08); ctx.lineTo(-w * 0.8, h * 0.1);
+            ctx.lineTo(-w * 0.65, -h * 0.12);ctx.lineTo(-w * 0.18, -h * 0.3);
+        } else if (shipIdx === 3) {
+            ctx.moveTo(0, -h * 0.54);
+            ctx.lineTo(w * 0.2, -h * 0.38);  ctx.lineTo(w * 0.55, -h * 0.18);
+            ctx.lineTo(w * 0.78, h * 0.05);  ctx.lineTo(w * 0.85, h * 0.18);
+            ctx.lineTo(w * 0.55, h * 0.15);  ctx.lineTo(w * 0.42, h * 0.45);
+            ctx.lineTo(w * 0.18, h * 0.42);  ctx.lineTo(0, h * 0.54);
+            ctx.lineTo(-w * 0.18, h * 0.42); ctx.lineTo(-w * 0.42, h * 0.45);
+            ctx.lineTo(-w * 0.55, h * 0.15); ctx.lineTo(-w * 0.85, h * 0.18);
+            ctx.lineTo(-w * 0.78, h * 0.05); ctx.lineTo(-w * 0.55, -h * 0.18);
+            ctx.lineTo(-w * 0.2, -h * 0.38);
+        } else {
+            ctx.moveTo(0, -h * 0.58);
+            ctx.lineTo(w * 0.22, -h * 0.42); ctx.lineTo(w * 0.35, -h * 0.48);
+            ctx.lineTo(w * 0.4, -h * 0.22);  ctx.lineTo(w * 0.75, -h * 0.1);
+            ctx.lineTo(w * 0.9, h * 0.12);   ctx.lineTo(w * 0.65, h * 0.18);
+            ctx.lineTo(w * 0.5, h * 0.48);   ctx.lineTo(w * 0.22, h * 0.44);
+            ctx.lineTo(0, h * 0.56);
+            ctx.lineTo(-w * 0.22, h * 0.44); ctx.lineTo(-w * 0.5, h * 0.48);
+            ctx.lineTo(-w * 0.65, h * 0.18); ctx.lineTo(-w * 0.9, h * 0.12);
+            ctx.lineTo(-w * 0.75, -h * 0.1); ctx.lineTo(-w * 0.4, -h * 0.22);
+            ctx.lineTo(-w * 0.35, -h * 0.48);ctx.lineTo(-w * 0.22, -h * 0.42);
+        }
         ctx.closePath();
         
         ctx.shadowColor = pal.accent;
