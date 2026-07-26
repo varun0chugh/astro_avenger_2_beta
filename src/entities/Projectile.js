@@ -16,6 +16,7 @@ export class Projectile {
         // Homing for certain missiles
         this.homing = false;
         this.homingStrength = 0;
+        this.homingTimer = 0;
 
         switch (type) {
             case 'laser':
@@ -116,6 +117,13 @@ export class Projectile {
 
         // Homing logic
         if (this.homing) {
+            if (!this.isPlayerProjectile) {
+                this.homingTimer += dt / 1000;
+                if (this.homingTimer > 1.0) {
+                    this.homing = false; // Track once then miss
+                }
+            }
+
             let target = null;
             
             if (this.isPlayerProjectile && this.game.enemies.length > 0) {
@@ -134,12 +142,12 @@ export class Projectile {
                 target = this.game.player;
             }
 
-            if (target) {
+            if (target && this.homing) { // only adjust if still homing
                 const dx = target.x - this.x;
                 const dy = target.y - this.y;
                 const dist = Math.sqrt(dx * dx + dy * dy);
                 
-                if (dist < 400 || !this.isPlayerProjectile) { // Enemy missiles always track if alive
+                if (dist < 400 || !this.isPlayerProjectile) {
                     const angle = Math.atan2(dy, dx);
                     const currentAngle = Math.atan2(this.dy, this.dx);
                     let diff = angle - currentAngle;
@@ -212,9 +220,8 @@ export class Projectile {
         if (this.type.startsWith('missile') || this.type === 'enemy-missile') {
             this.trailTimer -= dt;
             if (this.trailTimer <= 0) {
-                this.trailTimer = 30;
+                this.trailTimer = 60;
                 this.game.spawnParticle(this.x, this.y + 5, '#ff6600', 1.5, 2, 0.3, 'trail');
-                this.game.spawnParticle(this.x, this.y + 5, '#ffcc00', 1, 1.5, 0.2, 'trail');
             }
         }
 
@@ -258,7 +265,11 @@ export class Projectile {
             ctx.rotate(angle);
         }
 
-        ctx.shadowBlur = 12;
+        if (['hyper-bubble', 'omega-bubble', 'lightning', 'hyper-beam', 'omega-lance'].includes(this.type)) {
+            ctx.shadowBlur = 12;
+        } else {
+            ctx.shadowBlur = 0;
+        }
         ctx.shadowColor = this.color;
 
         switch (this.type) {

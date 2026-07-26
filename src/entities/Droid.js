@@ -1,3 +1,4 @@
+import { Projectile } from './Projectile.js';
 export class Droid {
     constructor(game, owner, type) {
         this.game = game;
@@ -101,11 +102,9 @@ export class Droid {
             const dx = closest.x - this.x;
             const dy = closest.y - this.y;
             const len = Math.sqrt(dx * dx + dy * dy);
-            import('./Projectile.js').then(({ Projectile }) => {
-                this.game.projectiles.push(new Projectile(
-                    this.game, this.x, this.y, dx / len, dy / len, 8, 8, true, 'laser', this.color
-                ));
-            });
+            this.game.projectiles.push(new Projectile(
+                this.game, this.x, this.y, dx / len, dy / len, 8, 8, true, 'laser', this.color
+            ));
         }
     }
 

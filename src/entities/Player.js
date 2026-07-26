@@ -1,3 +1,5 @@
+import { Projectile } from './Projectile.js';
+import { Droid } from './Droid.js';
 export class Player {
     constructor(game) {
         this.game = game;
@@ -23,11 +25,11 @@ export class Player {
         // Primary weapons (Lasers) — 5 types, each with 5 upgrade levels
         this.primaryWeaponIndex = 0;
         this.weapons = [
-            { name: 'DR-70',  fullName: 'Driller 70',      lvl: 1, maxLvl: 5, baseDmg: 10, baseRate: 300, energyCost: 40,   color: '#00aaff', upgradeCost: 8000,   unlocked: true,  desc: 'Blue laser bullets, spread at higher levels' },
-            { name: 'SPR-95', fullName: 'Spreader 95',      lvl: 1, maxLvl: 5, baseDmg: 7,  baseRate: 250, energyCost: 50,  color: '#ff4444', upgradeCost: 20000,  unlocked: false, desc: 'Wide spread fire pattern' },
-            { name: 'LTN-120',fullName: 'Lightning 120',    lvl: 1, maxLvl: 5, baseDmg: 8, baseRate: 150, energyCost: 40,  color: '#ffff00', upgradeCost: 40000,  unlocked: false, desc: 'Auto-detecting locked laser beams' },
-            { name: 'CR-145', fullName: 'Crusher 145',      lvl: 1, maxLvl: 5, baseDmg: 22, baseRate: 450, energyCost: 100,  color: '#cc00ff', upgradeCost: 80000,  unlocked: false, desc: 'Purple homing laser bullets' },
-            { name: 'FT-170', fullName: 'Flame Thrower 170',lvl: 1, maxLvl: 5, baseDmg: 30, baseRate: 200, energyCost: 125,  color: '#ffcc00', upgradeCost: 150000, unlocked: false, desc: 'Short-to-long range flamethrower' },
+            { name: 'DR-70',  fullName: 'Driller 70',      lvl: 1, maxLvl: 5, baseDmg: 15, baseRate: 220, energyCost: 40,   color: '#00aaff', upgradeCost: 8000,   unlocked: true,  desc: 'Blue laser bullets, spread at higher levels' },
+            { name: 'SPR-95', fullName: 'Spreader 95',      lvl: 1, maxLvl: 5, baseDmg: 7,  baseRate: 180, energyCost: 50,  color: '#ff4444', upgradeCost: 20000,  unlocked: false, desc: 'Wide spread fire pattern' },
+            { name: 'LTN-120',fullName: 'Lightning 120',    lvl: 1, maxLvl: 5, baseDmg: 8,  baseRate: 100, energyCost: 40,  color: '#ffff00', upgradeCost: 40000,  unlocked: false, desc: 'Auto-detecting locked laser beams' },
+            { name: 'CR-145', fullName: 'Crusher 145',      lvl: 1, maxLvl: 5, baseDmg: 22, baseRate: 300, energyCost: 100,  color: '#cc00ff', upgradeCost: 80000,  unlocked: false, desc: 'Purple homing laser bullets' },
+            { name: 'FT-170', fullName: 'Flame Thrower 170',lvl: 1, maxLvl: 5, baseDmg: 30, baseRate: 120, energyCost: 125,  color: '#ffcc00', upgradeCost: 150000, unlocked: false, desc: 'Short-to-long range flamethrower' },
         ];
 
         // Secondary weapons (Rockets) — 5 types
@@ -106,7 +108,7 @@ export class Player {
         const ship = this.currentShip;
         this.maxHealth = ship.armor;
         this.maxBattery = ship.battery;
-        this.speed = ship.speed;
+        this.speed = ship.speed * 2.5; // Maintain increased WASD sensitivity
         if (this.health > this.maxHealth) this.health = this.maxHealth;
         if (this.battery > this.maxBattery) this.battery = this.maxBattery;
     }
@@ -168,16 +170,14 @@ export class Player {
         const owned = this.droidTypes.filter(d => d.owned);
         if (owned.length === 0) return;
         
-        import('./Droid.js').then(({ Droid }) => {
-            const count = Math.min(owned.length, this.currentShip.droidCells);
-            for (let i = 0; i < count; i++) {
-                const droidType = owned[i].type;
-                const d = new Droid(this.game, this, droidType);
-                // Distribute evenly in orbit
-                d.orbAngle = (i / count) * Math.PI * 2;
-                this.droids.push(d);
-            }
-        });
+        const count = Math.min(owned.length, this.currentShip.droidCells);
+        for (let i = 0; i < count; i++) {
+            const droidType = owned[i].type;
+            const d = new Droid(this.game, this, droidType);
+            // Distribute evenly in orbit
+            d.orbAngle = (i / count) * Math.PI * 2;
+            this.droids.push(d);
+        }
     }
 
     update(dt) {
@@ -202,7 +202,11 @@ export class Player {
 
         // Update HUD for continuous battery regen/drain visualization
         if (this.game.state === 'PLAYING') {
-            this.game.updateHUD();
+            this.hudUpdateTimer = (this.hudUpdateTimer || 0) + dt;
+            if (this.hudUpdateTimer > 200) {
+                this.hudUpdateTimer = 0;
+                this.game._hudDirty = true;
+            }
         }
 
         // Movement
@@ -297,7 +301,7 @@ export class Player {
 
         // Engine trails
         this.engineFlicker = Math.random();
-        if (this.game.state === 'PLAYING' && Math.random() < 0.3) {
+        if (this.game.state === 'PLAYING' && Math.random() < 0.1) {
             this.game.spawnParticle(this.x + (Math.random()-0.5)*8, this.y + this.height/2 + 5,
                 this.tierPalette.engine, 0.5, 2, 0.2, 'trail');
         }
@@ -385,41 +389,39 @@ export class Player {
                 this.game.plasma -= cost;
                 this.fireCooldown = cooldown;
 
-                import('./Projectile.js?v=4').then(({ Projectile }) => {
-                    if (this.secretActiveType === 'hyper-beam') {
-                        // Large green bubble, 3 auto-targeting lasers
-                        this.game.projectiles.push(new Projectile(this.game, this.x, this.y-40, 0, -1, 3, 80, true, 'hyper-bubble', '#00ffaa'));
-                        if (this.game.audio) this.game.audio.playLaser(1);
-                    } else if (this.secretActiveType === 'omega') {
-                        // Smaller purple bubble, 1 auto-targeting laser
-                        this.game.projectiles.push(new Projectile(this.game, this.x, this.y-40, 0, -1, 3, 55, true, 'omega-bubble', '#dd00ff'));
-                        if (this.game.audio) this.game.audio.playLaser(1);
-                    } else if (this.secretActiveType === 'alien-fx') {
-                        // Auto-aim single green bolt at nearest enemy
-                        let target = null;
-                        let closestDist = Infinity;
-                        this.game.enemies.forEach(e => {
-                            if (e.isDead) return;
-                            const dx = e.x - this.x;
-                            const dy = e.y - this.y;
-                            const dist = dx*dx + dy*dy;
-                            if (dist < closestDist) { closestDist = dist; target = e; }
-                        });
-                        if (target) {
-                            const dx = target.x - this.x;
-                            const dy = target.y - this.y;
-                            const len = Math.sqrt(dx*dx + dy*dy);
-                            const p = new Projectile(this.game, this.x, this.y-20, dx/len, dy/len, 18, 40, true, 'plasma-bolt', '#00ff44');
-                            p.homing = true;
-                            p.homingStrength = 0.12;
-                            this.game.projectiles.push(p);
-                        } else {
-                            // No enemies, shoot straight up
-                            this.game.projectiles.push(new Projectile(this.game, this.x, this.y-20, 0, -1, 18, 40, true, 'plasma-bolt', '#00ff44'));
-                        }
-                        if (this.game.audio) this.game.audio.playLaser(1);
+                if (this.secretActiveType === 'hyper-beam') {
+                    // Large green bubble, 3 auto-targeting lasers
+                    this.game.projectiles.push(new Projectile(this.game, this.x, this.y-40, 0, -1, 3, 80, true, 'hyper-bubble', '#00ffaa'));
+                    if (this.game.audio) this.game.audio.playLaser(1);
+                } else if (this.secretActiveType === 'omega') {
+                    // Smaller purple bubble, 1 auto-targeting laser
+                    this.game.projectiles.push(new Projectile(this.game, this.x, this.y-40, 0, -1, 3, 55, true, 'omega-bubble', '#dd00ff'));
+                    if (this.game.audio) this.game.audio.playLaser(1);
+                } else if (this.secretActiveType === 'alien-fx') {
+                    // Auto-aim single green bolt at nearest enemy
+                    let target = null;
+                    let closestDist = Infinity;
+                    this.game.enemies.forEach(e => {
+                        if (e.isDead) return;
+                        const dx = e.x - this.x;
+                        const dy = e.y - this.y;
+                        const dist = dx*dx + dy*dy;
+                        if (dist < closestDist) { closestDist = dist; target = e; }
+                    });
+                    if (target) {
+                        const dx = target.x - this.x;
+                        const dy = target.y - this.y;
+                        const len = Math.sqrt(dx*dx + dy*dy);
+                        const p = new Projectile(this.game, this.x, this.y-20, dx/len, dy/len, 18, 40, true, 'plasma-bolt', '#00ff44');
+                        p.homing = true;
+                        p.homingStrength = 0.12;
+                        this.game.projectiles.push(p);
+                    } else {
+                        // No enemies, shoot straight up
+                        this.game.projectiles.push(new Projectile(this.game, this.x, this.y-20, 0, -1, 18, 40, true, 'plasma-bolt', '#00ff44'));
                     }
-                }).catch(e => console.error("Projectile import error:", e));
+                    if (this.game.audio) this.game.audio.playLaser(1);
+                }
                 return;
             } else {
                 // Out of plasma, turn off mode
@@ -447,25 +449,23 @@ export class Player {
             const color = isSuper ? '#cc00ff' : weapon.color;
             const lvl = weapon.lvl;
 
-            import('./Projectile.js?v=4').then(({ Projectile }) => {
-                switch (this.primaryWeaponIndex) {
-                    case 0: // DR-70 — Driller: straight bullets, more with level
-                        this._fireDriller(Projectile, x, y, dmg, color, lvl);
-                        break;
-                    case 1: // SPR-95 — Spreader: wide fan pattern
-                        this._fireSpreader(Projectile, x, y, dmg, color, lvl);
-                        break;
-                    case 2: // LTN-120 — Lightning: continuous auto-locking beams
-                        this._fireLightning(Projectile, x, y, dmg, color, lvl);
-                        break;
-                    case 3: // CR-145 — Crusher: homing purple lasers
-                        this._fireCrusher(Projectile, x, y, dmg, color, lvl);
-                        break;
-                    case 4: // FT-170 — Flame Thrower: short-long range flames
-                        this._fireFlame(Projectile, x, y, dmg, color, lvl);
-                        break;
-                }
-            });
+            switch (this.primaryWeaponIndex) {
+                case 0: // DR-70 — Driller: straight bullets, more with level
+                    this._fireDriller(Projectile, x, y, dmg, color, lvl);
+                    break;
+                case 1: // SPR-95 — Spreader: wide fan pattern
+                    this._fireSpreader(Projectile, x, y, dmg, color, lvl);
+                    break;
+                case 2: // LTN-120 — Lightning: continuous auto-locking beams
+                    this._fireLightning(Projectile, x, y, dmg, color, lvl);
+                    break;
+                case 3: // CR-145 — Crusher: homing purple lasers
+                    this._fireCrusher(Projectile, x, y, dmg, color, lvl);
+                    break;
+                case 4: // FT-170 — Flame Thrower: short-long range flames
+                    this._fireFlame(Projectile, x, y, dmg, color, lvl);
+                    break;
+            }
             if (this.game.audio) this.game.audio.playLaser(0.8 + this.primaryWeaponIndex * 0.15);
         }
     }
@@ -556,43 +556,41 @@ export class Player {
         missile.count--;
         this.missileCooldown = 600;
 
-        import('./Projectile.js?v=4').then(({ Projectile }) => {
-            switch (this.missileIndex) {
-                case 0: // STR-200: Two straight missiles
-                    this.game.projectiles.push(new Projectile(this.game, this.x-12, this.y-10, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color));
-                    this.game.projectiles.push(new Projectile(this.game, this.x+12, this.y-10, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color));
-                    break;
-                case 1: { // SMRT-500: Single homing
-                    const p = new Projectile(this.game, this.x, this.y-20, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color);
-                    p.homing = true; p.homingStrength = 0.05;
-                    this.game.projectiles.push(p);
-                    break;
-                }
-                case 2: // SWR-1000: 25 spread homing
-                    for (let i = 0; i < 25; i++) {
-                        const angle = (i / 25) * Math.PI - Math.PI/2;
-                        const p = new Projectile(this.game, this.x, this.y-10, Math.cos(angle)*0.3, -1+Math.sin(angle)*0.3, 8, missile.dmg, true, 'missile-cluster', missile.color);
-                        p.homing = true; p.homingStrength = 0.04;
-                        this.game.projectiles.push(p);
-                    }
-                    break;
-                case 3: { // MD-1500: Splits into sub-missiles
-                    const p = new Projectile(this.game, this.x, this.y-20, 0, -1.5, 9, missile.dmg, true, 'missile', missile.color);
-                    p.homing = true; p.homingStrength = 0.03;
-                    p.splitsAt = 200; // splits after traveling
-                    this.game.projectiles.push(p);
-                    break;
-                }
-                case 4: { // NK-3000: Big nuke
-                    const p = new Projectile(this.game, this.x, this.y-20, 0, -1.2, 8, missile.dmg, true, 'missile-nuke', missile.color);
-                    p.homing = true; p.homingStrength = 0.02;
-                    this.game.projectiles.push(p);
-                    break;
-                }
+        switch (this.missileIndex) {
+            case 0: // STR-200: Two straight missiles
+                this.game.projectiles.push(new Projectile(this.game, this.x-12, this.y-10, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color));
+                this.game.projectiles.push(new Projectile(this.game, this.x+12, this.y-10, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color));
+                break;
+            case 1: { // SMRT-500: Single homing
+                const p = new Projectile(this.game, this.x, this.y-20, 0, -1.5, 10, missile.dmg, true, 'missile', missile.color);
+                p.homing = true; p.homingStrength = 0.05;
+                this.game.projectiles.push(p);
+                break;
             }
-        });
+            case 2: // SWR-1000: 25 spread homing
+                for (let i = 0; i < 25; i++) {
+                    const angle = (i / 25) * Math.PI - Math.PI/2;
+                    const p = new Projectile(this.game, this.x, this.y-10, Math.cos(angle)*0.3, -1+Math.sin(angle)*0.3, 8, missile.dmg, true, 'missile-cluster', missile.color);
+                    p.homing = true; p.homingStrength = 0.04;
+                    this.game.projectiles.push(p);
+                }
+                break;
+            case 3: { // MD-1500: Splits into sub-missiles
+                const p = new Projectile(this.game, this.x, this.y-20, 0, -1.5, 9, missile.dmg, true, 'missile', missile.color);
+                p.homing = true; p.homingStrength = 0.03;
+                p.splitsAt = 200; // splits after traveling
+                this.game.projectiles.push(p);
+                break;
+            }
+            case 4: { // NK-3000: Big nuke
+                const p = new Projectile(this.game, this.x, this.y-20, 0, -1.2, 8, missile.dmg, true, 'missile-nuke', missile.color);
+                p.homing = true; p.homingStrength = 0.02;
+                this.game.projectiles.push(p);
+                break;
+            }
+        }
         if (this.game.audio) this.game.audio.playMissile();
-        this.game.updateHUD();
+        this.game._hudDirty = true;
     }
 
     takeDamage(amount) {
@@ -619,7 +617,7 @@ export class Player {
                 this.game.gameOver();
             }
         }
-        this.game.updateHUD();
+        this.game._hudDirty = true;
     }
 
     draw(ctx) {
@@ -719,7 +717,7 @@ export class Player {
         }
         ctx.globalAlpha = 1;
 
-        ctx.shadowBlur = 20;
+        ctx.shadowBlur = 0;
         ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
 
         // Extruded base for 3D effect

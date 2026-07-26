@@ -1,5 +1,6 @@
 import { Game } from './Game.js';
 import { AudioManager } from './AudioManager.js';
+import { Droid } from './entities/Droid.js';
 
 let game;
 let audio;
@@ -541,9 +542,7 @@ function buildDroidList() {
                 game.plasma -= d.cost;
                 d.owned = true;
                 // Spawn droid entity
-                import('./entities/Droid.js').then(({ Droid }) => {
-                    game.player.droids.push(new Droid(game, game.player, d.type));
-                });
+                game.player.droids.push(new Droid(game, game.player, d.type));
                 rebuildGarage();
                 if (audio) audio.playPowerup();
             }
@@ -576,105 +575,109 @@ function startGarageShipAnimation() {
         // Allow drawing in SHOP state OR when game is not yet started (state = 'MENU')
         if (game.state !== 'SHOP' && game.state !== 'MENU') return;
 
-        // Keep canvas synced to container size
-        const rect = shipCanvas.getBoundingClientRect();
-        if (shipCanvas.width !== rect.width && rect.width > 0) {
-            shipCanvas.width = rect.width;
-            shipCanvas.height = rect.height;
-        }
+        try {
+            // Keep canvas synced to container size
+            const rect = shipCanvas.getBoundingClientRect();
+            if (shipCanvas.width !== rect.width && rect.width > 0) {
+                shipCanvas.width = rect.width;
+                shipCanvas.height = rect.height;
+            }
 
-        // Smoothly interpolate rotation toward target
-        currentGarageRotationX += (targetGarageRotationX - currentGarageRotationX) * 0.05;
-        currentGarageRotationY += (targetGarageRotationY - currentGarageRotationY) * 0.05;
-        
-        // Auto-rotation when not hovering
-        if (Math.abs(targetGarageRotationX) < 0.01) {
-            garageShipAngle += 0.008;
-        }
+            // Smoothly interpolate rotation toward target
+            currentGarageRotationX += (targetGarageRotationX - currentGarageRotationX) * 0.05;
+            currentGarageRotationY += (targetGarageRotationY - currentGarageRotationY) * 0.05;
+            
+            // Auto-rotation when not hovering
+            if (Math.abs(targetGarageRotationX) < 0.01) {
+                garageShipAngle += 0.008;
+            }
 
-        sctx.clearRect(0, 0, shipCanvas.width, shipCanvas.height);
+            sctx.clearRect(0, 0, shipCanvas.width, shipCanvas.height);
 
-        const cx = shipCanvas.width / 2;
-        const cy = shipCanvas.height / 2;
-        const player = game.player;
-        const pal = player.tierPalette;
-        const shipIdx = player.shipIndex;
+            const cx = shipCanvas.width / 2;
+            const cy = shipCanvas.height / 2;
+            const player = game.player;
+            const pal = player.tierPalette;
+            const shipIdx = player.shipIndex;
 
-        // Determine what to draw based on active tab button
-        const activeTabBtn = document.querySelector('.garage-tabs .garage-tab.active');
-        const isDroidTab = activeTabBtn && activeTabBtn.getAttribute('data-tab') === 'droids';
+            // Determine what to draw based on active tab button
+            const activeTabBtn = document.querySelector('.garage-tabs .garage-tab.active');
+            const isDroidTab = activeTabBtn && activeTabBtn.getAttribute('data-tab') === 'droids';
 
-        sctx.save();
-        sctx.translate(cx, cy);
-
-        // Hangar grid floor
-        sctx.save();
-        sctx.scale(1, 0.35);
-        sctx.globalAlpha = 0.12;
-        sctx.strokeStyle = pal.accent;
-        sctx.lineWidth = 1;
-        const gridSize = 40;
-        for (let g = -220; g <= 220; g += gridSize) {
-            sctx.beginPath(); sctx.moveTo(-220, g); sctx.lineTo(220, g); sctx.stroke();
-            sctx.beginPath(); sctx.moveTo(g, -220); sctx.lineTo(g, 220); sctx.stroke();
-        }
-        sctx.restore();
-
-        // Platform glow beneath ship
-        const glowY = 80;
-        const grad = sctx.createRadialGradient(0, glowY, 0, 0, glowY, 100);
-        grad.addColorStop(0, pal.accent + '30');
-        grad.addColorStop(1, 'transparent');
-        sctx.fillStyle = grad;
-        sctx.beginPath();
-        sctx.ellipse(0, glowY, 100, 20, 0, 0, Math.PI * 2);
-        sctx.fill();
-
-        const totalAngle = garageShipAngle + currentGarageRotationX;
-        const rotX = Math.cos(totalAngle);
-        const rotY = Math.sin(totalAngle);
-        const tiltY = Math.sin(currentGarageRotationY);
-
-        const layers = isDroidTab ? 14 : 32;
-        const hoverY = Math.sin(game.bgTime * 1.3) * 10 - 20;
-
-        // Scale up with scale factor based on canvas size
-        const scaleFactor = Math.min(shipCanvas.width, shipCanvas.height) / 420;
-
-        for (let i = 0; i < layers; i++) {
             sctx.save();
-            const isTop = (i === layers - 1);
-            const depth = (i - layers / 2);
-            sctx.translate(rotY * depth * 3, hoverY - i * 1.5 + tiltY * depth * 8);
-            sctx.scale(rotX * scaleFactor, (0.55 + Math.abs(rotY) * 0.45) * scaleFactor);
-            sctx.rotate(tiltY * 0.25);
+            sctx.translate(cx, cy);
 
-            const shadeAmt = 0.45 + (i / layers) * 0.55;
+            // Hangar grid floor
+            sctx.save();
+            sctx.scale(1, 0.35);
+            sctx.globalAlpha = 0.12;
+            sctx.strokeStyle = pal.accent;
+            sctx.lineWidth = 1;
+            const gridSize = 40;
+            for (let g = -220; g <= 220; g += gridSize) {
+                sctx.beginPath(); sctx.moveTo(-220, g); sctx.lineTo(220, g); sctx.stroke();
+                sctx.beginPath(); sctx.moveTo(g, -220); sctx.lineTo(g, 220); sctx.stroke();
+            }
+            sctx.restore();
 
-            if (isDroidTab) {
-                drawDroidLayer(sctx, i, layers, isTop, shadeAmt, pal);
-            } else {
-                drawShipLayer(sctx, i, layers, isTop, shadeAmt, pal, shipIdx, player);
+            // Platform glow beneath ship
+            const glowY = 80;
+            const grad = sctx.createRadialGradient(0, glowY, 0, 0, glowY, 100);
+            grad.addColorStop(0, pal.accent + '30');
+            grad.addColorStop(1, 'transparent');
+            sctx.fillStyle = grad;
+            sctx.beginPath();
+            sctx.ellipse(0, glowY, 100, 20, 0, 0, Math.PI * 2);
+            sctx.fill();
+
+            const totalAngle = garageShipAngle + currentGarageRotationX;
+            const rotX = Math.cos(totalAngle);
+            const rotY = Math.sin(totalAngle);
+            const tiltY = Math.sin(currentGarageRotationY);
+
+            const layers = isDroidTab ? 14 : 32;
+            const hoverY = Math.sin(game.bgTime * 1.3) * 10 - 20;
+
+            // Scale up with scale factor based on canvas size
+            const scaleFactor = Math.min(shipCanvas.width, shipCanvas.height) / 420;
+
+            for (let i = 0; i < layers; i++) {
+                sctx.save();
+                const isTop = (i === layers - 1);
+                const depth = (i - layers / 2);
+                sctx.translate(rotY * depth * 3, hoverY - i * 1.5 + tiltY * depth * 8);
+                sctx.scale(rotX * scaleFactor, (0.55 + Math.abs(rotY) * 0.45) * scaleFactor);
+                sctx.rotate(tiltY * 0.25);
+
+                const shadeAmt = 0.45 + (i / layers) * 0.55;
+
+                if (isDroidTab) {
+                    drawDroidLayer(sctx, i, layers, isTop, shadeAmt, pal);
+                } else {
+                    drawShipLayer(sctx, i, layers, isTop, shadeAmt, pal, shipIdx, player);
+                }
+
+                sctx.restore();
+            }
+
+            // Engine exhaust glow at bottom
+            if (!isDroidTab) {
+                const engineAlpha = 0.4 + Math.sin(game.bgTime * 8) * 0.2;
+                const engineGrad = sctx.createRadialGradient(0, hoverY + 60 * scaleFactor, 0, 0, hoverY + 60 * scaleFactor, 30 * scaleFactor);
+                engineGrad.addColorStop(0, `${pal.engine}aa`);
+                engineGrad.addColorStop(1, 'transparent');
+                sctx.globalAlpha = engineAlpha;
+                sctx.fillStyle = engineGrad;
+                sctx.beginPath();
+                sctx.ellipse(0, hoverY + 60 * scaleFactor, 20 * scaleFactor, 12 * scaleFactor, 0, 0, Math.PI * 2);
+                sctx.fill();
+                sctx.globalAlpha = 1;
             }
 
             sctx.restore();
+        } catch (err) {
+            console.error("Error in drawGarageShip loop:", err);
         }
-
-        // Engine exhaust glow at bottom
-        if (!isDroidTab) {
-            const engineAlpha = 0.4 + Math.sin(game.bgTime * 8) * 0.2;
-            const engineGrad = sctx.createRadialGradient(0, hoverY + 60 * scaleFactor, 0, 0, hoverY + 60 * scaleFactor, 30 * scaleFactor);
-            engineGrad.addColorStop(0, `${pal.engine}aa`);
-            engineGrad.addColorStop(1, 'transparent');
-            sctx.globalAlpha = engineAlpha;
-            sctx.fillStyle = engineGrad;
-            sctx.beginPath();
-            sctx.ellipse(0, hoverY + 60 * scaleFactor, 20 * scaleFactor, 12 * scaleFactor, 0, 0, Math.PI * 2);
-            sctx.fill();
-            sctx.globalAlpha = 1;
-        }
-
-        sctx.restore();
     }
 
     drawGarageShip();

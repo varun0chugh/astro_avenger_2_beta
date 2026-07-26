@@ -1,6 +1,10 @@
 import { Player } from './entities/Player.js';
 import { InputManager } from './Input.js';
 import { Particle } from './entities/Particle.js';
+import { Enemy } from './entities/Enemy.js';
+import { Boss } from './entities/Boss.js';
+import { Powerup } from './entities/Powerup.js';
+import { Droid } from './entities/Droid.js';
 
 export class Game {
     constructor(canvas) {
@@ -301,9 +305,7 @@ export class Game {
                     p.droids = [];
                     p.droidTypes.forEach(d => {
                         if (d.owned) {
-                            import('./entities/Droid.js').then(({ Droid }) => {
-                                p.droids.push(new Droid(this, p, d.type));
-                            });
+                            p.droids.push(new Droid(this, p, d.type));
                         }
                     });
                 }
@@ -575,54 +577,50 @@ export class Game {
         
         const centerX = Math.random() * (this.width - 200) + 100;
 
-        import('./entities/Enemy.js').then(({ Enemy }) => {
-            if (this.state !== 'PLAYING') return;
-            
-            const spawn = (x, y, type) => {
-                const e = new Enemy(this, x, y, type);
-                const scale = 1 + (this.world - 1) * 0.15 + (this.level - 1) * 0.03;
-                e.health = Math.floor(e.health * scale);
-                e.maxHealth = e.health;
-                this.enemies.push(e);
-            };
+        if (this.state !== 'PLAYING') return;
+        
+        const spawn = (x, y, type) => {
+            const e = new Enemy(this, x, y, type);
+            const scale = 1 + (this.world - 1) * 0.15 + (this.level - 1) * 0.03;
+            e.health = Math.floor(e.health * scale);
+            e.maxHealth = e.health;
+            this.enemies.push(e);
+        };
 
-            const type1 = available[Math.floor(Math.random() * Math.min(available.length, 3))]; // Light
-            const type2 = available[Math.floor(Math.random() * available.length)]; // Any
-            const heavyType = available.length > 4 ? available[Math.floor(Math.random() * (available.length - 4)) + 4] : available[available.length - 1]; // Heavy
-            
-            switch (fType) {
-                case 'v':
-                    spawn(centerX, -50, type1);
-                    spawn(centerX - 40, -90, type1);
-                    spawn(centerX + 40, -90, type1);
-                    break;
-                case 'line':
-                    spawn(centerX - 60, -50, type2);
-                    spawn(centerX, -50, type2);
-                    spawn(centerX + 60, -50, type2);
-                    break;
-                case 'escort':
-                    spawn(centerX, -50, heavyType);
-                    spawn(centerX - 60, -30, 'interceptor');
-                    spawn(centerX + 60, -30, 'interceptor');
-                    break;
-                case 'pair':
-                    spawn(centerX - 30, -50, type2);
-                    spawn(centerX + 30, -50, type2);
-                    break;
-                case 'single_heavy':
-                    spawn(centerX, -50, heavyType);
-                    break;
-            }
-        });
+        const type1 = available[Math.floor(Math.random() * Math.min(available.length, 3))]; // Light
+        const type2 = available[Math.floor(Math.random() * available.length)]; // Any
+        const heavyType = available.length > 4 ? available[Math.floor(Math.random() * (available.length - 4)) + 4] : available[available.length - 1]; // Heavy
+        
+        switch (fType) {
+            case 'v':
+                spawn(centerX, -50, type1);
+                spawn(centerX - 40, -90, type1);
+                spawn(centerX + 40, -90, type1);
+                break;
+            case 'line':
+                spawn(centerX - 60, -50, type2);
+                spawn(centerX, -50, type2);
+                spawn(centerX + 60, -50, type2);
+                break;
+            case 'escort':
+                spawn(centerX, -50, heavyType);
+                spawn(centerX - 60, -30, 'interceptor');
+                spawn(centerX + 60, -30, 'interceptor');
+                break;
+            case 'pair':
+                spawn(centerX - 30, -50, type2);
+                spawn(centerX + 30, -50, type2);
+                break;
+            case 'single_heavy':
+                spawn(centerX, -50, heavyType);
+                break;
+        }
     }
 
     _spawnBoss() {
-        import('./entities/Boss.js').then(({ Boss }) => {
-            if (this.state === 'PLAYING') {
-                this.boss = new Boss(this, this.world);
-            }
-        });
+        if (this.state === 'PLAYING') {
+            this.boss = new Boss(this, this.world);
+        }
     }
 
     checkCollisions() {
@@ -723,7 +721,7 @@ export class Game {
     }
 
     spawnExplosion(x, y, color, count) {
-        const maxParticles = 150;
+        const maxParticles = 100;
         for (let i = 0; i < count; i++) {
             if (this.particles.length >= maxParticles) this.particles.shift();
             this.particles.push(new Particle(this, x, y, color, 4, Math.random()*3+1, 0.5, 'spark'));
@@ -736,7 +734,7 @@ export class Game {
     }
 
     spawnParticle(x, y, color, speed, size, life, type) {
-        const maxParticles = 150;
+        const maxParticles = 100;
         if (this.particles.length >= maxParticles) this.particles.shift();
         this.particles.push(new Particle(this, x, y, color, speed, size, life, type));
     }
@@ -1097,6 +1095,10 @@ export class Game {
 
         this.update(dt);
         this.draw();
+        if (this._hudDirty) {
+            this._doUpdateHUD();
+            this._hudDirty = false;
+        }
 
         requestAnimationFrame(this.loop);
     }
@@ -1104,10 +1106,14 @@ export class Game {
     addPlasma(amount) {
         this.plasma += amount;
         this.score += amount * 10;
-        this.updateHUD();
+        this._hudDirty = true;
     }
 
     updateHUD() {
+        this._hudDirty = true;
+    }
+
+    _doUpdateHUD() {
         const scoreEl = document.getElementById('score-display');
         if (scoreEl) scoreEl.innerText = String(this.score).padStart(6, '0');
 

@@ -1,3 +1,4 @@
+import { Projectile } from './Projectile.js';
 export class Boss {
     constructor(game, world) {
         this.game = game;
@@ -93,22 +94,20 @@ export class Boss {
         
         const pattern = patterns[Math.floor(Math.random() * patterns.length)];
 
-        import('./Projectile.js').then(({ Projectile }) => {
-            switch (pattern) {
-                case 'aimed':
-                    this._fireAimed(Projectile);
-                    break;
-                case 'spread':
-                    this._fireSpread(Projectile);
-                    break;
-                case 'spiral':
-                    this._fireSpiral(Projectile);
-                    break;
-                case 'barrage':
-                    this._fireBarrage(Projectile);
-                    break;
-            }
-        });
+        switch (pattern) {
+            case 'aimed':
+                this._fireAimed(Projectile);
+                break;
+            case 'spread':
+                this._fireSpread(Projectile);
+                break;
+            case 'spiral':
+                this._fireSpiral(Projectile);
+                break;
+            case 'barrage':
+                this._fireBarrage(Projectile);
+                break;
+        }
     }
 
     _fireAimed(Projectile) {

@@ -1,3 +1,5 @@
+import { Projectile } from './Projectile.js';
+import { Powerup } from './Powerup.js';
 export class Enemy {
     constructor(game, x, y, type = 'scout') {
         this.game = game;
@@ -12,15 +14,15 @@ export class Enemy {
         this.targetY = 0;
 
         const ENEMY_DATA = {
-            'scout':        { w: 28, h: 28, hp: 25,  spd: 3.5, val: 50,   col: '#ff00ff', canShoot: false },
-            'fighter':      { w: 36, h: 38, hp: 60,  spd: 2.8, val: 100,  col: '#ff0055', canShoot: true, fireRate: 2500 },
-            'bomber':       { w: 50, h: 50, hp: 400, spd: 1.5, val: 300,  col: '#ffaa00', canShoot: true, fireRate: 3500 },
-            'interceptor':  { w: 30, h: 34, hp: 40,  spd: 4.5, val: 80,   col: '#00ff88', canShoot: true, fireRate: 1800 },
-            'cruiser':      { w: 55, h: 55, hp: 800, spd: 1.2, val: 400,  col: '#6644ff', canShoot: true, fireRate: 2500 },
-            'dreadnought':  { w: 65, h: 60, hp: 2000, spd: 0.8, val: 600,  col: '#ff3300', canShoot: true, fireRate: 1500 },
-            'stealth':      { w: 34, h: 36, hp: 50,  spd: 2.2, val: 150,  col: '#00ffee', canShoot: true, fireRate: 3500 },
-            'kamikaze':     { w: 22, h: 30, hp: 15,  spd: 7.0, val: 75,   col: '#ffcc00', canShoot: false },
-            'sniper':       { w: 40, h: 25, hp: 80,  spd: 1.0, val: 200,  col: '#ffffff', canShoot: true, fireRate: 4000 },
+            'scout':        { w: 28, h: 28, hp: 25,  spd: 4.2, val: 50,   col: '#ff00ff', canShoot: false },
+            'fighter':      { w: 36, h: 38, hp: 60,  spd: 3.5, val: 100,  col: '#ff0055', canShoot: true, fireRate: 2000 },
+            'bomber':       { w: 50, h: 50, hp: 400, spd: 2.0, val: 300,  col: '#ffaa00', canShoot: true, fireRate: 2800 },
+            'interceptor':  { w: 30, h: 34, hp: 40,  spd: 5.5, val: 80,   col: '#00ff88', canShoot: true, fireRate: 1400 },
+            'cruiser':      { w: 55, h: 55, hp: 800, spd: 1.6, val: 400,  col: '#6644ff', canShoot: true, fireRate: 2000 },
+            'dreadnought':  { w: 65, h: 60, hp: 2000, spd: 1.1, val: 600,  col: '#ff3300', canShoot: true, fireRate: 1200 },
+            'stealth':      { w: 34, h: 36, hp: 50,  spd: 2.8, val: 150,  col: '#00ffee', canShoot: true, fireRate: 2600 },
+            'kamikaze':     { w: 22, h: 30, hp: 15,  spd: 9.0, val: 75,   col: '#ffcc00', canShoot: false },
+            'sniper':       { w: 40, h: 25, hp: 80,  spd: 1.4, val: 200,  col: '#ffffff', canShoot: true, fireRate: 3000 },
         };
 
         const data = ENEMY_DATA[type] || ENEMY_DATA['scout'];
@@ -63,9 +65,7 @@ export class Enemy {
             if (Math.random() < 0.25) {
                 const dropTypes = ['plasma','plasma','plasma','repair','energy','missiles','immortality','superlaser','life','firerate'];
                 const selected = dropTypes[Math.floor(Math.random() * dropTypes.length)];
-                import('./Powerup.js').then(({ Powerup }) => {
-                    this.game.powerups.push(new Powerup(this.game, this.x, this.y, selected));
-                });
+                this.game.powerups.push(new Powerup(this.game, this.x, this.y, selected));
             }
         }
     }
@@ -139,54 +139,52 @@ export class Enemy {
         const len = Math.sqrt(dx * dx + dy * dy);
         if (len === 0) return;
 
-        import('./Projectile.js').then(({ Projectile }) => {
-            if (this.type === 'bomber') {
-                // Homing missile
+        if (this.type === 'bomber') {
+            // Homing missile
+            this.game.projectiles.push(new Projectile(
+                this.game, this.x, this.y + this.height / 2,
+                dx / len, dy / len, 4, 15, false, 'enemy-missile', this.color
+            ));
+        } else if (this.type === 'cruiser') {
+            // Two homing missiles
+            for (let i = -1; i <= 1; i += 2) {
+                const angle = Math.atan2(dy, dx) + i * 0.2;
                 this.game.projectiles.push(new Projectile(
-                    this.game, this.x, this.y + this.height / 2,
-                    dx / len, dy / len, 4, 15, false, 'enemy-missile', this.color
-                ));
-            } else if (this.type === 'cruiser') {
-                // Two homing missiles
-                for (let i = -1; i <= 1; i += 2) {
-                    const angle = Math.atan2(dy, dx) + i * 0.2;
-                    this.game.projectiles.push(new Projectile(
-                        this.game, this.x + i * 15, this.y + this.height / 2,
-                        Math.cos(angle), Math.sin(angle), 4, 15, false, 'enemy-missile', this.color
-                    ));
-                }
-            } else if (this.type === 'dreadnought') {
-                // Massive Plasma Spread
-                for (let i = -2; i <= 2; i++) {
-                    const angle = Math.atan2(dy, dx) + i * 0.15;
-                    this.game.projectiles.push(new Projectile(
-                        this.game, this.x, this.y + this.height / 2,
-                        Math.cos(angle), Math.sin(angle), 4, 8, false, 'enemy-plasma', this.color
-                    ));
-                }
-            } else if (this.type === 'stealth') {
-                // Wide split shot
-                for (let i = -1; i <= 1; i += 2) {
-                    const angle = Math.atan2(dy, dx) + i * 0.3;
-                    this.game.projectiles.push(new Projectile(
-                        this.game, this.x, this.y + this.height / 2,
-                        Math.cos(angle), Math.sin(angle), 5, 5, false, 'enemy-laser', this.color
-                    ));
-                }
-            } else if (this.type === 'sniper') {
-                // High damage, fast shot
-                this.game.projectiles.push(new Projectile(
-                    this.game, this.x, this.y + this.height / 2,
-                    dx / len, dy / len, 12, 25, false, 'enemy-laser', '#ffffff'
-                ));
-            } else {
-                // Single aimed shot
-                this.game.projectiles.push(new Projectile(
-                    this.game, this.x, this.y + this.height / 2,
-                    dx / len, dy / len, 5, 6, false, 'enemy-laser', this.color
+                    this.game, this.x + i * 15, this.y + this.height / 2,
+                    Math.cos(angle), Math.sin(angle), 4, 15, false, 'enemy-missile', this.color
                 ));
             }
-        });
+        } else if (this.type === 'dreadnought') {
+            // Massive Plasma Spread
+            for (let i = -2; i <= 2; i++) {
+                const angle = Math.atan2(dy, dx) + i * 0.15;
+                this.game.projectiles.push(new Projectile(
+                    this.game, this.x, this.y + this.height / 2,
+                    Math.cos(angle), Math.sin(angle), 4, 8, false, 'enemy-plasma', this.color
+                ));
+            }
+        } else if (this.type === 'stealth') {
+            // Wide split shot
+            for (let i = -1; i <= 1; i += 2) {
+                const angle = Math.atan2(dy, dx) + i * 0.3;
+                this.game.projectiles.push(new Projectile(
+                    this.game, this.x, this.y + this.height / 2,
+                    Math.cos(angle), Math.sin(angle), 5, 5, false, 'enemy-laser', this.color
+                ));
+            }
+        } else if (this.type === 'sniper') {
+            // High damage, fast shot
+            this.game.projectiles.push(new Projectile(
+                this.game, this.x, this.y + this.height / 2,
+                dx / len, dy / len, 12, 25, false, 'enemy-laser', '#ffffff'
+            ));
+        } else {
+            // Single aimed shot
+            this.game.projectiles.push(new Projectile(
+                this.game, this.x, this.y + this.height / 2,
+                dx / len, dy / len, 5, 6, false, 'enemy-laser', this.color
+            ));
+        }
     }
 
     draw(ctx) {
